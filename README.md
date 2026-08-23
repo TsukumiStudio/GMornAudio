@@ -1,0 +1,90 @@
+# GMornAudio
+
+## 概要
+
+IntroからLoopへ継ぎ目なく繋ぎ、BGM・SEの再生と音量保存をまとめて扱うGodotアドオン。
+
+Intro終了時に別の再生ノードへ切り替えず、連結済みOGG一枚の`loop_offset`へ同じ音声ストリーム内で戻る。
+
+## 動作環境
+
+- Godot 4.x（4.7で確認）
+- 連結ツールを使う場合はffmpeg / ffprobe
+
+## 何ができるか
+
+- Intro付きBGMを、フレームや別プレイヤーを跨がずLoopへ接続する。
+- Webでも`loop_offset`が効くStream再生へ固定する。
+- Intro無しの`<名前>_loop.ogg`も先頭から循環できる。
+- BGM・SE・ジングルを分けて再生し、BGMとSEの音量をJSONへ保存する。
+- 複数SEを同時再生し、BGMや全音声をフェードアウトする。
+- 必要なBGM/SEバスが無い場合は実行時に用意する。
+
+## 使い方
+
+### 1. 取り込む
+
+```sh
+git submodule add https://github.com/TsukumiStudio/GMornAudio.git addons/gmorn_audio
+```
+
+Godotの「プロジェクト設定 → プラグイン」で`GMornAudio`を有効にする。`GMornAudio`というautoloadが登録される。
+
+### 2. IntroとLoopを連結する
+
+```sh
+python3 addons/gmorn_audio/tools/build_intro_loop.py \
+  sound/title_intro.wav sound/title_loop.wav sound/title.ogg \
+  --key title --manifest sound/loops.json
+```
+
+境界に既定3msの微小フェードを入れ、`loops.json`へIntroの長さを`loop_offset`として記録する。原本の拍の長さは変えない。
+
+### 3. BGMとSEを鳴らす
+
+```gdscript
+GMornAudio.bgm("title")
+GMornAudio.play("decision")
+GMornAudio.jingle("day_change")
+```
+
+既定では`res://sound/title.ogg`と`res://sound/loops.json`を読む。同じ曲を再度指定しても頭から鳴らし直さない。
+
+### 4. 音量とフェードを操作する
+
+```gdscript
+GMornAudio.set_volumes(0.8, 0.6)
+GMornAudio.bgm_fade_out()
+GMornAudio.fade_out_all(0.5)
+```
+
+音量は既定で`user://settings.json`へ保存される。
+
+### 5. 設定を変える
+
+`project.godot`の`[gmorn_audio]`で変更する。環境変数`GMORN_AUDIO_SOUND_ROOT`などを指定すると、プロジェクト設定より優先する。
+
+```ini
+[gmorn_audio]
+
+sound_root="res://audio"
+loop_info_path="res://audio/loops.json"
+settings_path="user://audio_settings.json"
+bgm_bus="Music"
+se_bus="SFX"
+voices=8
+bgm_db=-6.0
+fade_out=0.8
+fade_in=1.2
+```
+
+### 6. 単体確認する
+
+```sh
+./verify.sh
+./verify_mutation.sh
+```
+
+## ライセンス
+
+Unlicense（パブリックドメイン）。
