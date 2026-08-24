@@ -11,8 +11,10 @@ awk '
   /prepared\.loop = true/ { sub(/true/, "false"); changed++ }
   { print }
   END { if (changed != 1) exit 2 }
-' "$work_dir/gmorn_audio.gd" > "$work_dir/gmorn_audio.gd.changed"
-mv "$work_dir/gmorn_audio.gd.changed" "$work_dir/gmorn_audio.gd"
+' "$work_dir/parts/gmorn_audio/gmorn_audio_01.gd" \
+  > "$work_dir/parts/gmorn_audio/gmorn_audio_01.gd.changed"
+mv "$work_dir/parts/gmorn_audio/gmorn_audio_01.gd.changed" \
+  "$work_dir/parts/gmorn_audio/gmorn_audio_01.gd"
 
 if "$work_dir/verify.sh" >"$work_dir/output.log" 2>&1; then
   printf '%s\n' 'NG: Intro-Loop設定を壊しても検査が成功した'

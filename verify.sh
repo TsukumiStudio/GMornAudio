@@ -8,6 +8,7 @@ trap 'rm -rf "$work_dir"' EXIT
 
 mkdir -p "$work_dir/addons/gmorn_audio"
 cp "$addon_dir"/*.gd "$addon_dir"/plugin.cfg "$work_dir/addons/gmorn_audio/"
+cp -R "$addon_dir"/parts "$work_dir/addons/gmorn_audio/parts"
 cp "$addon_dir"/verify.gd "$work_dir/verify.gd"
 
 printf '%s\n' 'config_version=5' '' '[application]' '' \
