@@ -17,11 +17,12 @@ func bgm(key: String, fade_in: bool = false) -> void:
 		_bgm_key = ""
 		return
 	_bgm.stream = stream
-	_bgm.volume_db = -60.0 if fade_in else _bgm_db
+	var source_db := _bgm_db + source_volume_db(_sound_root.path_join(key + ".ogg"))
+	_bgm.volume_db = -60.0 if fade_in else source_db
 	_bgm.play()
 	if fade_in:
 		_fade = create_tween()
-		_fade.tween_property(_bgm, "volume_db", _bgm_db, _fade_in)
+		_fade.tween_property(_bgm, "volume_db", source_db, _fade_in)
 
 func bgm_fade_out(seconds: float = -1.0) -> void:
 	if muted:
@@ -75,7 +76,7 @@ func jingle(key: String) -> void:
 	if stream == null:
 		return
 	_jingle.stream = stream
-	_jingle.volume_db = _bgm_db
+	_jingle.volume_db = _bgm_db + source_volume_db(stream.resource_path)
 	_jingle.play()
 
 func jingle_length(key: String) -> float:

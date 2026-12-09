@@ -88,3 +88,13 @@ fade_in=1.2
 ## ライセンス
 
 Unlicense（パブリックドメイン）。
+
+
+## 音源別の音量
+
+エディタの「音源別音量」ドックで `sound_root` の音源を選び、dBを調整して試聴・保存する。
+入力欄でファイル名やフォルダー名を絞り込める。0 dBで補正を解除する。
+保存先は `gmorn_audio/source_volume_path`（既定は `res://gmorn_audio_source_volumes.cfg`）。
+配布物でも反映するには、選んだCFGをエクスポート設定の非リソースファイルに加える。
+GMornAudioが再生するとき、既存の再生音量に補正を加える。実行中のゲームは次回起動時に設定を読み直す。
+独自のプレイヤーでは `GMornAudio.source_volume_db(音源のリソースパス)` で補正値を取得できる。

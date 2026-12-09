@@ -1,6 +1,15 @@
 extends "res://addons/gmorn_audio/parts/gmorn_audio/gmorn_audio_00.gd"
 
 
+const SourceVolume = preload("../../gmorn_source_volume.gd")
+
+var _source_volume := SourceVolume.new()
+
+
+func source_volume_db(path: String) -> float:
+	return _source_volume.volume_db(path)
+
+
 func _configured_value(key: String, fallback: Variant) -> Variant:
 	var value := fallback
 	var project_key := PROJECT_PREFIX + key
@@ -96,6 +105,9 @@ func _load_settings() -> void:
 	se_volume = clampf(float((value as Dictionary).get("se", se_volume)), 0.0, 1.0)
 
 func _ready() -> void:
+	var error := _source_volume.load_from(_string_setting("source_volume_path", SourceVolume.DEFAULT_PATH))
+	if error != OK:
+		push_warning("Source volume settings could not be loaded: %s" % error_string(error))
 	muted = DisplayServer.get_name() == "headless"
 	_load_configuration()
 	_create_players()
@@ -154,7 +166,7 @@ func play(sound_name: String, volume_db: float = 0.0) -> void:
 	var player := _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = stream
-	player.volume_db = volume_db
+	player.volume_db = volume_db + source_volume_db(stream.resource_path)
 	player.play()
 
 func has_played(sound_name: String) -> bool:
