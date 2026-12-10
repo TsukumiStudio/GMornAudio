@@ -61,7 +61,8 @@ func _show_files(query: String) -> void:
 	for path in _paths:
 		if not path.containsn(query):
 			continue
-		var index := _files.add_item(path.trim_prefix("res://"))
+		var index := _files.add_item(path.get_file())
+		_files.set_item_tooltip(index, path.trim_prefix("res://"))
 		_files.set_item_metadata(index, path)
 		if path == _selected:
 			selected_index = index

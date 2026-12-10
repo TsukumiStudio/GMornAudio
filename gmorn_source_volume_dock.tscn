@@ -9,10 +9,6 @@ script = ExtResource("1")
 placeholder_text = "音源を絞り込む"
 clear_button_enabled = true
 
-[node name="Files" type="ItemList" parent="."]
-size_flags_vertical = 3
-text_overrun_behavior = 3
-
 [node name="Controls" type="HBoxContainer" parent="."]
 
 [node name="Gain" type="SpinBox" parent="Controls"]
@@ -26,5 +22,9 @@ text = "試聴"
 
 [node name="Save" type="Button" parent="Controls"]
 text = "保存"
+
+[node name="Files" type="ItemList" parent="."]
+size_flags_vertical = 3
+text_overrun_behavior = 3
 
 [node name="Player" type="AudioStreamPlayer" parent="."]
