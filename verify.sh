@@ -29,8 +29,8 @@ extends EditorPlugin
 
 func _enter_tree() -> void:
 	var registered := ProjectSettings.has_setting("autoload/GMornAudio")
-	var dock := EditorInterface.get_dock_by_name("音源別音量")
-	if dock == null:
+	var volume: Node = EditorInterface.get_base_control().find_child("SourceVolume", true, false)
+	if volume == null or not volume.get_parent() is EditorDock:
 		push_error("音源別音量のドックが登録されていない")
 	print("GMORN AUDIO AUTOLOAD: ", registered)
 GD
