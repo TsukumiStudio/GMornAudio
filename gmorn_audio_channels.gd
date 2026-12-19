@@ -7,6 +7,10 @@ var effect_limit := 6
 var bgm_gain := 1.0
 var native_loop := false
 var _source: AudioStream
+var _sequence: AudioStreamPlayer
+var _tracks: Array[AudioStream] = []
+var _gap := 0.0
+var _delay: Tween
 var _effects: Array[AudioStreamPlayer] = []
 var _cursor := 0
 var _music: AudioStreamPlayer
@@ -34,6 +38,44 @@ func effect(stream: AudioStream, gain := 1.0) -> AudioStreamPlayer:
 	channel.volume_linear = gain
 	channel.play()
 	return channel
+
+## A new sequence replaces the previous one, including any pending gap.
+func play_sequence(streams: Array[AudioStream], gap := 0.0) -> void:
+	stop_sequence()
+	for stream in streams:
+		if stream != null:
+			_tracks.append(stream)
+	if _tracks.is_empty():
+		return
+	if _sequence == null:
+		_sequence = _channel("Sequence", effect_bus)
+		_sequence.finished.connect(_advance_sequence)
+	_gap = gap
+	_next_track()
+
+func _next_track() -> void:
+	_sequence.stream = _tracks.pop_front()
+	_sequence.play()
+
+func _advance_sequence() -> void:
+	_sequence.stream = null
+	if _tracks.is_empty():
+		return
+	if _gap <= 0.0:
+		_next_track()
+		return
+	_delay = create_tween()
+	_delay.tween_interval(_gap)
+	_delay.tween_callback(_next_track)
+
+func stop_sequence() -> void:
+	_tracks.clear()
+	if _delay != null:
+		_delay.kill()
+		_delay = null
+	if _sequence != null:
+		_sequence.stop()
+		_sequence.stream = null
 
 func speak(stream: AudioStream) -> float:
 	if stream == null:
@@ -117,6 +159,7 @@ func _clear_music() -> void:
 	_source = null
 
 func release() -> void:
+	stop_sequence()
 	stop_bgm()
 	stop_voice()
 	for channel in _effects:
