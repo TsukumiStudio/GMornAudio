@@ -16,6 +16,7 @@ func _check(ok: bool, message: String) -> void:
 		_fails.append(message)
 
 func _run() -> void:
+	_check_scene_playback()
 	var channels := preload("res://addons/gmorn_audio/gmorn_audio_channels.gd").new()
 	root.add_child(channels)
 	channels.effect_limit = 2
@@ -102,3 +103,36 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("GMORN AUDIO VERIFY OK")
 	quit(1 if _fails else 0)
+
+func _check_scene_playback() -> void:
+	var clip := AudioStreamWAV.new()
+	clip.mix_rate = 8000
+	clip.format = AudioStreamWAV.FORMAT_8_BITS
+	var samples := PackedByteArray()
+	samples.resize(8000)
+	clip.data = samples
+	var clock := preload("res://addons/gmorn_audio/gmorn_loop_clock.gd").new()
+	clock.advance(clip, 0.9)
+	_check(is_equal_approx(clock.peek(clip, 0.1), 1.1)
+		and is_equal_approx(clock.advance(clip, 0.2), 1.2), "入力と更新で周回を二重に数えた")
+	var parent := Node.new()
+	root.add_child(parent)
+	var first := AudioStreamPlayer.new()
+	parent.add_child(first)
+	var music := preload("res://addons/gmorn_audio/gmorn_bgm_players.gd").new(first, -80.0)
+	var swaps := []
+	music.changed.connect(func(previous, current): swaps.append([previous, current]))
+	music.hand_off()
+	_check(music.current != first and music.fading == first and swaps == [[first, music.current]],
+		"淡出役と新しい再生先を通知できない")
+	music.stop_all()
+	var scene := PackedScene.new()
+	_check(scene.pack(first) == OK, "単発音の検証用シーンを作成できない")
+	var pool := preload("res://addons/gmorn_audio/gmorn_one_shot_pool.gd").new(parent, scene, &"Master", 1)
+	var one := pool.take()
+	var two := pool.take()
+	one.finished.emit()
+	two.finished.emit()
+	_check(one != two and pool.take() == one and two.is_queued_for_deletion(),
+		"同時発音を妨げずに待機数だけを制限できない")
+	parent.free()
