@@ -10,6 +10,7 @@ var _cursor := 0
 var _music: AudioStreamPlayer
 var _speech: AudioStreamPlayer
 var _fade: Tween
+var _stopping := false
 
 func _channel(label: String, bus: StringName) -> AudioStreamPlayer:
 	var channel := AudioStreamPlayer.new()
@@ -54,6 +55,9 @@ func loop_music(stream: AudioStream, seconds := 0.0) -> void:
 		_music = _channel("Bgm", music_bus)
 		_music.finished.connect(_repeat)
 	if _music.stream == stream and _music.playing:
+		if _stopping:
+			_cancel_fade()
+			_music.volume_linear = bgm_gain
 		return
 	_cancel_fade()
 	_music.stream = stream
@@ -68,6 +72,7 @@ func _repeat() -> void:
 		_music.play()
 
 func _cancel_fade() -> void:
+	_stopping = false
 	if _fade != null:
 		_fade.kill()
 		_fade = null
@@ -77,6 +82,7 @@ func stop_bgm(seconds := 0.0) -> void:
 	if _music == null:
 		return
 	if seconds > 0.0 and _music.playing:
+		_stopping = true
 		_fade = create_tween()
 		_fade.tween_property(_music, "volume_linear", 0.0, seconds)
 		_fade.tween_callback(_clear_music)

@@ -29,6 +29,12 @@ func _run() -> void:
 	assert(channels.speak(clip) == clip.get_length())
 	channels.loop_music(clip, 0.1)
 	channels.stop_bgm(0.1)
+	var stop := channels._fade
+	stop.pause()
+	stop.custom_step(0.05)
+	channels.loop_music(clip)
+	assert(not stop.is_valid() and is_equal_approx(channels._music.volume_linear, 1.0))
+	assert(channels._music.playing and channels._music.stream == clip)
 	channels.release()
 	for player in channels.get_children():
 		assert(not player.playing and player.stream == null)
