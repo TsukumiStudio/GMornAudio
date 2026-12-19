@@ -30,6 +30,8 @@ git submodule add https://github.com/TsukumiStudio/GMornAudio.git addons/gmorn_a
 
 Godotの「プロジェクト設定 → プラグイン」で`GMornAudio`を有効にする。`GMornAudio`というautoloadが登録される。
 
+音源別音量のドックだけを使う場合は、プラグインを有効にする前に `gmorn_audio/autoload_enabled` を `false` にする。既定は `true`。既に自動読み込みを使っている作品では、再生や設定保存を呼び出していないことを確かめてから、Editor を閉じて `[autoload]` の `GMornAudio` 登録も外す。設定だけでは既存の登録を削除しない。次回起動時もドックは使え、再生ノードとバスは作られない。
+
 ### 2. IntroとLoopを連結する
 
 ```sh
