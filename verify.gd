@@ -16,6 +16,24 @@ func _check(ok: bool, message: String) -> void:
 		_fails.append(message)
 
 func _run() -> void:
+	var channels := preload("res://addons/gmorn_audio/gmorn_audio_channels.gd").new()
+	root.add_child(channels)
+	channels.effect_limit = 2
+	var clip := AudioStreamWAV.new()
+	var data := PackedByteArray()
+	data.resize(65536)
+	clip.data = data
+	assert(channels.get_child_count() == 0)
+	var first := channels.effect(clip)
+	assert(channels.effect(clip) != first and channels.effect(clip) == first)
+	assert(channels.speak(clip) == clip.get_length())
+	channels.loop_music(clip, 0.1)
+	channels.stop_bgm(0.1)
+	channels.release()
+	for player in channels.get_children():
+		assert(not player.playing and player.stream == null)
+	channels.free()
+	await create_timer(0.3).timeout
 	var table := SOURCE_VOLUME.new()
 	_check(table.volume_db(SOURCE_TEST_PATH) == 0.0, "未調整の音源で補正が掛かる")
 	_check(table.save_volume(VOLUME_TEST_PATH, SOURCE_TEST_PATH, -4.5) == OK, "補正を保存できない")

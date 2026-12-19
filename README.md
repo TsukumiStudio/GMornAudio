@@ -90,6 +90,12 @@ fade_in=1.2
 Unlicense（パブリックドメイン）。
 
 
+### 画面ごとに音を持つ
+
+`gmorn_audio_channels.gd` を木に入れ、必要に応じて music_bus、voice_bus、effect_bus、effect_limit を初回再生前に指定する。自動読み込み、バスの作成、音量保存は行わない。
+`effect(stream, gain)` は順番に再利用する再生器、`speak(stream)` は音声の長さを秒で返す。`loop_music(stream, seconds)` と `stop_bgm(seconds)` は秒数を渡すとフェードする。音源自体がループしない場合は終了通知で再開する。
+画面を破棄する前に `release()` を呼び、音声ミキサーの更新を待つ。
+
 ## 音源別の音量
 
 エディタの「音源別音量」ドックで `sound_root` の音源を選び、dBを調整して試聴・保存する。

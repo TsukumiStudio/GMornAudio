@@ -1,0 +1,96 @@
+extends Node
+## Scene-owned channels. No autoload, bus creation, settings, or volume persistence.
+var music_bus: StringName = &"BGM"
+var voice_bus: StringName = &"Voice"
+var effect_bus: StringName = &"SE"
+var effect_limit := 6
+var bgm_gain := 1.0
+var _effects: Array[AudioStreamPlayer] = []
+var _cursor := 0
+var _music: AudioStreamPlayer
+var _speech: AudioStreamPlayer
+var _fade: Tween
+
+func _channel(label: String, bus: StringName) -> AudioStreamPlayer:
+	var channel := AudioStreamPlayer.new()
+	channel.name = label
+	channel.bus = bus
+	add_child(channel)
+	return channel
+
+func effect(stream: AudioStream, gain := 1.0) -> AudioStreamPlayer:
+	if stream == null:
+		return null
+	var limit := maxi(1, effect_limit)
+	_cursor %= limit
+	if _cursor == _effects.size():
+		_effects.append(_channel("Se%d" % _cursor, effect_bus))
+	var channel := _effects[_cursor]
+	_cursor = (_cursor + 1) % limit
+	channel.stream = stream
+	channel.volume_linear = gain
+	channel.play()
+	return channel
+
+func speak(stream: AudioStream) -> float:
+	if stream == null:
+		return 0.0
+	if _speech == null:
+		_speech = _channel("Voice", voice_bus)
+	_speech.stream = stream
+	_speech.play()
+	return stream.get_length()
+
+func stop_voice() -> void:
+	if _speech != null:
+		_speech.stop()
+		_speech.stream = null
+
+func loop_music(stream: AudioStream, seconds := 0.0) -> void:
+	if stream == null:
+		stop_bgm()
+		return
+	if _music == null:
+		_music = _channel("Bgm", music_bus)
+		_music.finished.connect(_repeat)
+	if _music.stream == stream and _music.playing:
+		return
+	_cancel_fade()
+	_music.stream = stream
+	_music.volume_linear = bgm_gain if seconds <= 0.0 else 0.0
+	_music.play()
+	if seconds > 0.0:
+		_fade = create_tween()
+		_fade.tween_property(_music, "volume_linear", bgm_gain, seconds)
+
+func _repeat() -> void:
+	if _music.stream != null:
+		_music.play()
+
+func _cancel_fade() -> void:
+	if _fade != null:
+		_fade.kill()
+		_fade = null
+
+func stop_bgm(seconds := 0.0) -> void:
+	_cancel_fade()
+	if _music == null:
+		return
+	if seconds > 0.0 and _music.playing:
+		_fade = create_tween()
+		_fade.tween_property(_music, "volume_linear", 0.0, seconds)
+		_fade.tween_callback(_clear_music)
+	else:
+		_clear_music()
+
+func _clear_music() -> void:
+	_music.stop()
+	_music.stream = null
+
+func release() -> void:
+	stop_bgm()
+	stop_voice()
+	for channel in _effects:
+		channel.stop()
+		channel.stream = null
+	_cursor = 0
