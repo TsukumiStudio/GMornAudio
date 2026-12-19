@@ -94,6 +94,7 @@ Unlicense（パブリックドメイン）。
 
 `gmorn_audio_channels.gd` を木に入れ、必要に応じて music_bus、voice_bus、effect_bus、effect_limit を初回再生前に指定する。自動読み込み、バスの作成、音量保存は行わない。
 `effect(stream, gain)` は順番に再利用する再生器、`speak(stream)` は音声の長さを秒で返す。`loop_music(stream, seconds)` と `stop_bgm(seconds)` は秒数を渡すとフェードする。音源自体がループしない場合は終了通知で再開する。
+再生前に `native_loop` を有効にすると、WAV・MP3・Ogg Vorbis のループを音源側で処理する。`looping(stream)` は既存のループ範囲を尊重し、設定が必要な場合は複製を返す。`music_playing()` で再生中か確認できる。
 画面を破棄する前に `release()` を呼び、音声ミキサーの更新を待つ。
 
 ## 音源別の音量

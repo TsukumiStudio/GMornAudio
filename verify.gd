@@ -35,7 +35,20 @@ func _run() -> void:
 	channels.loop_music(clip)
 	assert(not stop.is_valid() and is_equal_approx(channels._music.volume_linear, 1.0))
 	assert(channels._music.playing and channels._music.stream == clip)
+	channels.stop_bgm()
+	channels.native_loop = true
+	channels.loop_music(clip)
+	var loop: AudioStreamWAV = channels._music.stream
+	assert(channels.music_playing() and loop != clip and loop.loop_end == data.size())
+	assert(loop.loop_mode == AudioStreamWAV.LOOP_FORWARD and clip.loop_mode == AudioStreamWAV.LOOP_DISABLED)
+	channels.loop_music(clip)
+	assert(channels._music.stream == loop and channels.looping(loop) == loop)
+	var ogg := AudioStreamOggVorbis.new()
+	assert(channels.looping(ogg).get(&"loop") and not ogg.loop)
+	var empty := AudioStreamMP3.new()
+	assert(channels.looping(empty) == empty)
 	channels.release()
+	assert(not channels.music_playing() and channels._source == null)
 	for player in channels.get_children():
 		assert(not player.playing and player.stream == null)
 	channels.free()

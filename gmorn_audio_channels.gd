@@ -5,6 +5,8 @@ var voice_bus: StringName = &"Voice"
 var effect_bus: StringName = &"SE"
 var effect_limit := 6
 var bgm_gain := 1.0
+var native_loop := false
+var _source: AudioStream
 var _effects: Array[AudioStreamPlayer] = []
 var _cursor := 0
 var _music: AudioStreamPlayer
@@ -47,6 +49,25 @@ func stop_voice() -> void:
 		_speech.stop()
 		_speech.stream = null
 
+## Preserve authored loop points. A preview must never change the imported stream.
+static func looping(stream: AudioStream) -> AudioStream:
+	if stream is AudioStreamWAV and stream.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		var wav := stream.duplicate() as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = roundi(wav.get_length() * wav.mix_rate)
+		return wav
+	if stream is AudioStreamMP3 and stream.data.is_empty():
+		return stream
+	if (stream is AudioStreamOggVorbis or stream is AudioStreamMP3) and not stream.get(&"loop"):
+		var copy := stream.duplicate() as AudioStream
+		copy.set(&"loop", true)
+		return copy
+	return stream
+
+func music_playing() -> bool:
+	return _music != null and _music.playing
+
 func loop_music(stream: AudioStream, seconds := 0.0) -> void:
 	if stream == null:
 		stop_bgm()
@@ -54,13 +75,14 @@ func loop_music(stream: AudioStream, seconds := 0.0) -> void:
 	if _music == null:
 		_music = _channel("Bgm", music_bus)
 		_music.finished.connect(_repeat)
-	if _music.stream == stream and _music.playing:
+	if _source == stream and music_playing():
 		if _stopping:
 			_cancel_fade()
 			_music.volume_linear = bgm_gain
 		return
 	_cancel_fade()
-	_music.stream = stream
+	_source = stream
+	_music.stream = looping(stream) if native_loop else stream
 	_music.volume_linear = bgm_gain if seconds <= 0.0 else 0.0
 	_music.play()
 	if seconds > 0.0:
@@ -92,6 +114,7 @@ func stop_bgm(seconds := 0.0) -> void:
 func _clear_music() -> void:
 	_music.stop()
 	_music.stream = null
+	_source = null
 
 func release() -> void:
 	stop_bgm()
